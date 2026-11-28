@@ -1,0 +1,242 @@
+{
+ "solar_systems": [
+  {
+   "solar_system_id": 30000433,
+   "claim": {
+    "alliance": {
+     "alliance_id": 1354830081,
+     "corporation_id": 1344654522,
+     "claimed_since": "2025-06-29T05:47:16Z",
+     "sovereignty_hub": {
+      "id": 1049803193357,
+      "vulnerability_window": {
+       "start": "2026-11-28T17:57:16Z",
+       "end": "2026-11-28T22:02:44Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 5.3,
+      "military_level": 2,
+      "industrial_level": 4,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000434,
+   "claim": {
+    "alliance": {
+     "alliance_id": 1354830081,
+     "corporation_id": 1344654522,
+     "claimed_since": "2025-06-29T05:47:15Z",
+     "sovereignty_hub": {
+      "id": 1049803193305,
+      "vulnerability_window": {
+       "start": "2026-11-28T17:48:18Z",
+       "end": "2026-11-28T22:11:42Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 4.1,
+      "military_level": 4,
+      "industrial_level": 0,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000435,
+   "claim": {
+    "alliance": {
+     "alliance_id": 1354830081,
+     "corporation_id": 1344654522,
+     "claimed_since": "2025-06-29T05:47:15Z",
+     "sovereignty_hub": {
+      "id": 1049803193256,
+      "vulnerability_window": {
+       "start": "2026-11-28T17:34:03Z",
+       "end": "2026-11-28T22:25:57Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 3.7,
+      "military_level": 3,
+      "industrial_level": 0,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000436,
+   "claim": {
+    "alliance": {
+     "alliance_id": 1354830081,
+     "corporation_id": 1344654522,
+     "claimed_since": "2025-06-29T05:47:16Z",
+     "sovereignty_hub": {
+      "id": 1049803193398,
+      "vulnerability_window": {
+       "start": "2026-11-28T18:00:00Z",
+       "end": "2026-11-28T22:00:00Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 4.5,
+      "military_level": 5,
+      "industrial_level": 0,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000208,
+   "claim": {
+    "alliance": {
+     "alliance_id": 99003581,
+     "corporation_id": 98599770,
+     "claimed_since": "2020-10-08T00:38:16Z",
+     "sovereignty_hub": {
+      "id": 1034510825648,
+      "vulnerability_window": {
+       "start": "2026-11-29T09:30:00Z",
+       "end": "2026-11-29T12:30:00Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 6.0,
+      "military_level": 5,
+      "industrial_level": 5,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000209,
+   "claim": {
+    "alliance": {
+     "alliance_id": 99003581,
+     "corporation_id": 98599770,
+     "claimed_since": "2020-10-07T02:10:09Z",
+     "sovereignty_hub": {
+      "id": 1034500429496,
+      "vulnerability_window": {
+       "start": "2026-11-29T09:30:00Z",
+       "end": "2026-11-29T12:30:00Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 6.0,
+      "military_level": 5,
+      "industrial_level": 3,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000210,
+   "claim": {
+    "alliance": {
+     "alliance_id": 99003581,
+     "corporation_id": 98599770,
+     "claimed_since": "2020-10-07T09:57:31Z",
+     "sovereignty_hub": {
+      "id": 1034504930543,
+      "vulnerability_window": {
+       "start": "2026-11-29T09:30:00Z",
+       "end": "2026-11-29T12:30:00Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 6.0,
+      "military_level": 5,
+      "industrial_level": 5,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30004037,
+   "claim": {
+    "alliance": {
+     "alliance_id": 1900696668,
+     "corporation_id": 1639878825,
+     "claimed_since": "2025-09-10T20:09:33Z",
+     "sovereignty_hub": {
+      "id": 1050613104209,
+      "vulnerability_window": {
+       "start": "2026-11-28T17:48:18Z",
+       "end": "2026-11-28T22:11:42Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 3.7,
+      "military_level": 3,
+      "industrial_level": 0,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30004038,
+   "claim": {
+    "alliance": {
+     "alliance_id": 1900696668,
+     "corporation_id": 1639878825,
+     "claimed_since": "2025-09-10T20:06:57Z",
+     "sovereignty_hub": {
+      "id": 1050613038441,
+      "vulnerability_window": {
+       "start": "2026-11-28T18:00:00Z",
+       "end": "2026-11-28T22:00:00Z"
+      }
+     },
+     "is_capital_system": false,
+     "development": {
+      "activity_defense_multiplier": 4.5,
+      "military_level": 5,
+      "industrial_level": 0,
+      "strategic_level": 5
+     }
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000001,
+   "claim": {
+    "faction": {
+     "faction_id": 500007
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000002,
+   "claim": {
+    "faction": {
+     "faction_id": 500007
+    }
+   }
+  },
+  {
+   "solar_system_id": 30000326,
+   "claim": {
+    "unclaimed": true
+   }
+  }
+ ]
+}

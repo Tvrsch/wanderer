@@ -1,0 +1,74 @@
+[
+ {
+  "npc_kills": 60,
+  "pod_kills": 0,
+  "ship_kills": 0,
+  "system_id": 30004336
+ },
+ {
+  "npc_kills": 4,
+  "pod_kills": 3,
+  "ship_kills": 1,
+  "system_id": 30002737
+ },
+ {
+  "npc_kills": 75,
+  "pod_kills": 1,
+  "ship_kills": 1,
+  "system_id": 30004354
+ },
+ {
+  "npc_kills": 480,
+  "pod_kills": 0,
+  "ship_kills": 0,
+  "system_id": 30002805
+ },
+ {
+  "npc_kills": 455,
+  "pod_kills": 0,
+  "ship_kills": 0,
+  "system_id": 30005306
+ },
+ {
+  "npc_kills": 245,
+  "pod_kills": 0,
+  "ship_kills": 0,
+  "system_id": 30004898
+ },
+ {
+  "npc_kills": 200,
+  "pod_kills": 0,
+  "ship_kills": 0,
+  "system_id": 30001362
+ },
+ {
+  "npc_kills": 458,
+  "pod_kills": 0,
+  "ship_kills": 0,
+  "system_id": 30001965
+ },
+ {
+  "npc_kills": 0,
+  "pod_kills": 1,
+  "ship_kills": 1,
+  "system_id": 30001133
+ },
+ {
+  "npc_kills": 0,
+  "pod_kills": 0,
+  "ship_kills": 1,
+  "system_id": 30001905
+ },
+ {
+  "npc_kills": 0,
+  "pod_kills": 1,
+  "ship_kills": 1,
+  "system_id": 30005086
+ },
+ {
+  "npc_kills": 0,
+  "pod_kills": 1,
+  "ship_kills": 1,
+  "system_id": 30001888
+ }
+]
