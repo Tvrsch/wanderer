@@ -1,51 +1,73 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useMapRootState } from '@/hooks/Mapper/mapRootProvider';
+import { getSystemStaticInfo } from '@/hooks/Mapper/mapRootProvider/hooks/useLoadSystemStatic.ts';
 import { OutCommand } from '@/hooks/Mapper/types';
 import { NearbyActivitySummaryReply, NearbyActivitySummaryRequest } from '@/hooks/Mapper/types/nearbyActivity.ts';
 import { isKSpace } from './helpers.ts';
-import { nearbyActivityStore, useNearbyActivityEnabled, useNearbyActivitySettings } from './store.ts';
+import { nearbyActivityStore, useNearbyActivitySettings } from './store.ts';
 
 const DEBOUNCE_MS = 1_000;
 const POLL_MS = 60_000;
 
-/** Keeps the store filled for the k-space systems on the map. Mount exactly once. */
+/**
+ * Keeps the store filled for the k-space systems on the map. Mount exactly once.
+ *
+ * The host component re-renders the whole map, so this hook subscribes to nothing that changes on a
+ * poll: `enabled` is read from the store when polling, not subscribed to.
+ */
 export const useNearbyActivityDriver = () => {
   const {
     data: { systems },
     outCommand,
   } = useMapRootState();
   const { radius, npcThreshold } = useNearbyActivitySettings();
-  const enabled = useNearbyActivityEnabled();
 
   const outCommandRef = useRef(outCommand);
   outCommandRef.current = outCommand;
 
-  const kSpaceKey = useMemo(() => {
-    const ids = new Set<number>();
+  // Static info may not be loaded yet for a new system; such ids are sent too and the server skips
+  // them if they are not k-space. Known k-space ids go first so the server's 100-id cap keeps them.
+  // The key is the set of ids, so static info arriving for k-space systems does not restart polling.
+  const { key, ids } = useMemo(() => {
+    const known = new Set<number>();
+    const unknown = new Set<number>();
     for (const system of systems) {
-      const info = system.system_static_info;
-      if (info && isKSpace(info.system_class)) ids.add(info.solar_system_id);
+      const id = Number(system.id);
+      if (!Number.isInteger(id)) continue;
+      const info = system.system_static_info ?? getSystemStaticInfo(id);
+      if (!info) unknown.add(id);
+      else if (isKSpace(info.system_class)) known.add(id);
     }
-    return [...ids].sort((a, b) => a - b).join(',');
+    const byId = (a: number, b: number) => a - b;
+    return {
+      key: [...known, ...unknown].sort(byId).join(','),
+      ids: [...[...known].sort(byId), ...[...unknown].sort(byId)],
+    };
   }, [systems]);
 
-  useEffect(() => {
-    if (enabled === false || kSpaceKey === '') return;
+  const idsRef = useRef(ids);
+  idsRef.current = ids;
 
-    const request: NearbyActivitySummaryRequest = {
-      solar_system_ids: kSpaceKey.split(',').map(Number),
-      radius,
-      npc_threshold: npcThreshold,
-    };
+  useEffect(() => {
+    if (key === '' || nearbyActivityStore.getState().enabled === false) return;
+
     let cancelled = false;
 
     const poll = async () => {
+      const request: NearbyActivitySummaryRequest = {
+        solar_system_ids: idsRef.current,
+        radius,
+        npc_threshold: npcThreshold,
+      };
+
       try {
         const reply = await outCommandRef.current<NearbyActivitySummaryReply>({
           type: OutCommand.getNearbyActivitySummary,
           data: request,
         });
-        if (!cancelled) nearbyActivityStore.applySummary(reply);
+        if (cancelled) return;
+        nearbyActivityStore.applySummary(reply);
+        if (reply && !reply.enabled) stop();
       } catch (error) {
         console.warn('nearby activity: summary request failed', error);
       }
@@ -54,10 +76,12 @@ export const useNearbyActivityDriver = () => {
     const debounce = setTimeout(poll, DEBOUNCE_MS);
     const interval = setInterval(poll, POLL_MS);
 
-    return () => {
+    function stop() {
       cancelled = true;
       clearTimeout(debounce);
       clearInterval(interval);
-    };
-  }, [enabled, kSpaceKey, radius, npcThreshold]);
+    }
+
+    return stop;
+  }, [key, radius, npcThreshold]);
 };
