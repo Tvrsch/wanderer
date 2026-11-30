@@ -56,7 +56,7 @@ export type NearbyActivityPocketRequest = {
 };
 
 export type NearbyActivityPocketSkyhook = NearbyActivitySkyhookWindow & {
-  planet_name: string;
+  planet_name: string | null;
   reagent_type_id: number | null;
   value_estimate: number | null;
 };

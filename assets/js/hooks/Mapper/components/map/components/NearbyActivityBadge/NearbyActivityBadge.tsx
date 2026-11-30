@@ -10,8 +10,9 @@ import {
   pickSkyhookWindow,
   SkyhookWindowState,
   Trend,
+  hourAge,
   useNearbyActivityNow,
-  useNearbyActivitySettings,
+  useNearbyActivitySetting,
   useNearbyActivitySummary,
 } from '@/hooks/Mapper/nearbyActivity';
 import { NearbyActivitySystemSummary } from '@/hooks/Mapper/types/nearbyActivity.ts';
@@ -85,14 +86,6 @@ const skyhookLine = (state: SkyhookWindowState | null, count: number) => {
     : `Skyhook theft window opens in ${formatDuration(state.msLeft)}${more}`;
 };
 
-const hourAge = (publishedAt: string | null | undefined, now: number) => {
-  if (!publishedAt) return null;
-  const published = new Date(publishedAt);
-  if (Number.isNaN(published.getTime())) return null;
-  const time = published.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return `hour ended ${time} (${formatDuration(now - published.getTime())} ago)`;
-};
-
 const TooltipContent = ({ summary, npcThreshold }: { summary: NearbyActivitySystemSummary; npcThreshold: number }) => {
   const now = Date.now();
   const { meta } = nearbyActivityStore.getState();
@@ -129,7 +122,8 @@ const TooltipContent = ({ summary, npcThreshold }: { summary: NearbyActivitySyst
 
 export const NearbyActivityBadge = memo(({ solarSystemId, isWormhole, nodeClasses }: NearbyActivityBadgeProps) => {
   const summary = useNearbyActivitySummary(solarSystemId);
-  const { showNodeBadge, npcThreshold } = useNearbyActivitySettings();
+  const showNodeBadge = useNearbyActivitySetting('showNodeBadge');
+  const npcThreshold = useNearbyActivitySetting('npcThreshold');
   const triggerClass = useMemo(() => `nearby-activity-${Math.random().toString(36).slice(2, 9)}`, []);
 
   if (isWormhole || !summary || !showNodeBadge) return null;
