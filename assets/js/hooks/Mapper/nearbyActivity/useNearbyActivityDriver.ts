@@ -54,6 +54,11 @@ export const useNearbyActivityDriver = () => {
     let cancelled = false;
 
     const poll = async () => {
+      if (nearbyActivityStore.getState().enabled === false) {
+        stop();
+        return;
+      }
+
       const request: NearbyActivitySummaryRequest = {
         solar_system_ids: idsRef.current,
         radius,
@@ -65,9 +70,14 @@ export const useNearbyActivityDriver = () => {
           type: OutCommand.getNearbyActivitySummary,
           data: request,
         });
+        // The flag is server-wide, so a disabled reply holds even for a run whose parameters are outdated.
+        if (reply && !reply.enabled) {
+          nearbyActivityStore.applySummary(reply);
+          stop();
+          return;
+        }
         if (cancelled) return;
         nearbyActivityStore.applySummary(reply);
-        if (reply && !reply.enabled) stop();
       } catch (error) {
         console.warn('nearby activity: summary request failed', error);
       }
