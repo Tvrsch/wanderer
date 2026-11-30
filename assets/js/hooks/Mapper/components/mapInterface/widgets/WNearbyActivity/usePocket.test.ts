@@ -2,6 +2,7 @@ import { act, createElement } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { OutCommandHandler } from '@/hooks/Mapper/types';
 import { NearbyActivityPocketReply } from '@/hooks/Mapper/types/nearbyActivity.ts';
+import { nearbyActivityStore } from '@/hooks/Mapper/nearbyActivity/store.ts';
 import { PocketState, usePocket } from './usePocket.ts';
 
 const reply = (origin: number): NearbyActivityPocketReply => ({
@@ -42,6 +43,7 @@ describe('usePocket', () => {
   afterEach(() => {
     act(() => root.unmount());
     jest.useRealTimers();
+    nearbyActivityStore.reset();
   });
 
   it('requests the pocket at once and every 60 s', async () => {
@@ -83,6 +85,7 @@ describe('usePocket', () => {
 
     act(() => jest.advanceTimersByTime(180_000));
     expect(pending).toHaveLength(1);
+    expect(nearbyActivityStore.getState().enabled).toBe(false);
   });
 
   it('stops polling when unmounted and sends nothing without a target', () => {

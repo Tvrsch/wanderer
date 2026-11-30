@@ -211,7 +211,11 @@ defmodule WandererApp.NearbyActivityTest do
 
     test "w-space, unknown and missing origins have no rows" do
       assert %{enabled: true, origin: @wormhole, rows: []} = NearbyActivity.pocket(@wormhole, 5)
-      assert %{rows: []} = NearbyActivity.pocket(39_999_999, 5)
+
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert %{rows: []} = NearbyActivity.pocket(39_999_999, 5)
+      end)
+
       assert %{enabled: true, origin: nil, rows: []} = NearbyActivity.pocket(nil, 5)
     end
 

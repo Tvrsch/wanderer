@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { OutCommand, OutCommandHandler } from '@/hooks/Mapper/types';
+import { nearbyActivityStore } from '@/hooks/Mapper/nearbyActivity/store.ts';
 import { NearbyActivityPocketReply, NearbyActivityPocketRequest } from '@/hooks/Mapper/types/nearbyActivity.ts';
 
 const POLL_MS = 60_000;
@@ -37,7 +38,10 @@ export const usePocket = (solarSystemId: number | null, radius: number, outComma
         });
         if (cancelled) return;
         setState({ reply, loading: false, error: null });
-        if (reply && !reply.enabled) stop();
+        if (reply && !reply.enabled) {
+          stop();
+          nearbyActivityStore.applySummary(reply);
+        }
       } catch (error) {
         if (cancelled) return;
         console.warn('nearby activity: pocket request failed', error);

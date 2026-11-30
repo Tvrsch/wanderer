@@ -143,9 +143,6 @@ export const useNearbyActivitySummary = (solarSystemId: string | number | null |
     solarSystemId == null ? undefined : state.systems[String(solarSystemId)],
   );
 
-export const useNearbyActivitySettings = () =>
-  useSyncExternalStore(nearbyActivityStore.subscribe, () => state.settings);
-
 /** One setting only, so a change of another setting does not re-render the caller. */
 export const useNearbyActivitySetting = <K extends keyof NearbyActivitySettings>(key: K) =>
   useSyncExternalStore(nearbyActivityStore.subscribe, () => state.settings[key]);
