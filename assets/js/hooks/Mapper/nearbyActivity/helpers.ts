@@ -19,18 +19,18 @@ export const getTrend = (lastHour: number, prevHour: number | null | undefined):
   return null;
 };
 
-export type SkyhookWindowState = {
-  window: NearbyActivitySkyhookWindow;
+export type SkyhookWindowState<W extends NearbyActivitySkyhookWindow = NearbyActivitySkyhookWindow> = {
+  window: W;
   open: boolean;
   msLeft: number;
 };
 
 /** The open window if there is one, otherwise the earliest upcoming one; windows that ended are ignored. */
-export const pickSkyhookWindow = (
-  windows: NearbyActivitySkyhookWindow[] | undefined,
+export const pickSkyhookWindow = <W extends NearbyActivitySkyhookWindow>(
+  windows: W[] | undefined,
   now: number,
-): SkyhookWindowState | null => {
-  let upcoming: { window: NearbyActivitySkyhookWindow; start: number } | null = null;
+): SkyhookWindowState<W> | null => {
+  let upcoming: { window: W; start: number } | null = null;
 
   for (const window of windows ?? []) {
     const start = Date.parse(window.start);
@@ -55,6 +55,14 @@ export const formatDuration = (ms: number) => {
 
 export const formatSkyhookCountdown = ({ open, msLeft }: SkyhookWindowState) =>
   open ? formatDuration(msLeft) : `in ${formatDuration(msLeft)}`;
+
+export const hourAge = (publishedAt: string | null | undefined, now: number) => {
+  if (!publishedAt) return null;
+  const published = new Date(publishedAt);
+  if (Number.isNaN(published.getTime())) return null;
+  const time = published.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return `hour ended ${time} (${formatDuration(now - published.getTime())} ago)`;
+};
 
 export const NEARBY_ACTIVITY_SETTINGS_KEY = 'nearby-activity:settings';
 

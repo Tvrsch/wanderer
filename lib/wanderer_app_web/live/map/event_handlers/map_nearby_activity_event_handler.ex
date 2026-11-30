@@ -26,6 +26,17 @@ defmodule WandererAppWeb.MapNearbyActivityEventHandler do
     end
   end
 
+  def handle_ui_event("get_nearby_activity_pocket", body, socket) do
+    if NearbyActivity.enabled?() do
+      solar_system_id = to_integer(Map.get(body, "solar_system_id"))
+      radius = to_integer(Map.get(body, "radius")) || @default_radius
+
+      {:reply, NearbyActivity.pocket(solar_system_id, radius), socket}
+    else
+      {:reply, %{enabled: false}, socket}
+    end
+  end
+
   def handle_ui_event(_event, _body, socket), do: {:noreply, socket}
 
   defp to_integer(value) when is_integer(value), do: value
