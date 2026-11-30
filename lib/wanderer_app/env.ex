@@ -36,6 +36,9 @@ defmodule WandererApp.Env do
   def system_custom_label_max_length(), do: get_key(:system_custom_label_max_length, 5)
   def character_api_disabled?(), do: get_key(:character_api_disabled, false)
   def wanderer_kills_service_enabled?(), do: get_key(:wanderer_kills_service_enabled, false)
+  def nearby_activity_enabled?(), do: get_key(:nearby_activity_enabled, false)
+  def nearby_activity_data_dir(), do: get_key(:nearby_activity_data_dir)
+  def nearby_activity_surplus_hours(), do: get_key(:nearby_activity_surplus_hours, 72)
   def wallet_tracking_enabled?(), do: get_key(:wallet_tracking_enabled, false)
   def admins(), do: get_key(:admins, [])
   def admin_username(), do: get_key(:admin_username)
@@ -122,6 +125,9 @@ defmodule WandererApp.Env do
   made available to react
   """
   def to_client_env() do
-    %{detailedKillsDisabled: not wanderer_kills_service_enabled?()}
+    %{
+      detailedKillsDisabled: not wanderer_kills_service_enabled?(),
+      nearbyActivityEnabled: nearby_activity_enabled?()
+    }
   end
 end

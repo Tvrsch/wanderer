@@ -73,6 +73,20 @@ wanderer_kills_base_url =
   config_dir
   |> get_var_from_path_or_env("WANDERER_KILLS_BASE_URL", "ws://wanderer-kills:4004")
 
+nearby_activity_enabled =
+  config_dir
+  |> get_var_from_path_or_env("WANDERER_NEARBY_ACTIVITY_ENABLED", "false")
+  |> String.to_existing_atom()
+
+nearby_activity_data_dir =
+  config_dir
+  |> get_var_from_path_or_env("WANDERER_NEARBY_ACTIVITY_DATA_DIR")
+
+nearby_activity_surplus_hours =
+  config_dir
+  |> get_var_from_path_or_env("WANDERER_NEARBY_ACTIVITY_SURPLUS_HOURS", "72")
+  |> String.to_integer()
+
 map_subscriptions_enabled =
   config_dir
   |> get_var_from_path_or_env("WANDERER_MAP_SUBSCRIPTIONS_ENABLED", "false")
@@ -197,6 +211,9 @@ config :wanderer_app,
   character_api_disabled: character_api_disabled,
   wanderer_kills_service_enabled: wanderer_kills_service_enabled,
   wanderer_kills_base_url: wanderer_kills_base_url,
+  nearby_activity_enabled: nearby_activity_enabled,
+  nearby_activity_data_dir: nearby_activity_data_dir,
+  nearby_activity_surplus_hours: nearby_activity_surplus_hours,
   map_subscriptions_enabled: map_subscriptions_enabled,
   legacy_characters_page_enabled: legacy_characters_page_enabled,
   map_connection_auto_expire_hours: map_connection_auto_expire_hours,

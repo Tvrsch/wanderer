@@ -1,0 +1,100 @@
+{
+ "skyhooks": [
+  {
+   "planet_id": 40056828,
+   "solar_system_id": 30000889,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:50:21Z",
+    "end": "2026-11-28T15:50:21Z"
+   }
+  },
+  {
+   "planet_id": 40056757,
+   "solar_system_id": 30000889,
+   "theft_vulnerability": {
+    "start": "2026-11-28T15:27:22Z",
+    "end": "2026-11-28T17:27:22Z"
+   }
+  },
+  {
+   "planet_id": 40164789,
+   "solar_system_id": 30002586,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:21:58Z",
+    "end": "2026-11-28T15:21:58Z"
+   }
+  },
+  {
+   "planet_id": 40199644,
+   "solar_system_id": 30003143,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:26:52Z",
+    "end": "2026-11-28T15:26:52Z"
+   }
+  },
+  {
+   "planet_id": 40325284,
+   "solar_system_id": 30005139,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:26:55Z",
+    "end": "2026-11-28T15:26:55Z"
+   }
+  },
+  {
+   "planet_id": 40158551,
+   "solar_system_id": 30002494,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:28:28Z",
+    "end": "2026-11-28T15:28:28Z"
+   }
+  },
+  {
+   "planet_id": 40015843,
+   "solar_system_id": 30000249,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:29:07Z",
+    "end": "2026-11-28T15:29:07Z"
+   }
+  },
+  {
+   "planet_id": 40013302,
+   "solar_system_id": 30000209,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:37:04Z",
+    "end": "2026-11-28T15:37:04Z"
+   }
+  },
+  {
+   "planet_id": 40013996,
+   "solar_system_id": 30000218,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:38:46Z",
+    "end": "2026-11-28T15:38:46Z"
+   }
+  },
+  {
+   "planet_id": 40035437,
+   "solar_system_id": 30000565,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:40:55Z",
+    "end": "2026-11-28T15:40:55Z"
+   }
+  },
+  {
+   "planet_id": 40035250,
+   "solar_system_id": 30000563,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:42:03Z",
+    "end": "2026-11-28T15:42:03Z"
+   }
+  },
+  {
+   "planet_id": 40028339,
+   "solar_system_id": 30000454,
+   "theft_vulnerability": {
+    "start": "2026-11-28T13:42:40Z",
+    "end": "2026-11-28T15:42:40Z"
+   }
+  }
+ ]
+}

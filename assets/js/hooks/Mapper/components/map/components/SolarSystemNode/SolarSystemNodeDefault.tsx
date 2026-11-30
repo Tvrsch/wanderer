@@ -18,6 +18,7 @@ import { Tag } from 'primereact/tag';
 import { LocalCounter } from '@/hooks/Mapper/components/map/components/LocalCounter';
 import { KillsCounter } from '@/hooks/Mapper/components/map/components/KillsCounter';
 import { useLocalCounter } from '@/hooks/Mapper/components/hooks/useLocalCounter.ts';
+import { NearbyActivityBadge } from '@/hooks/Mapper/components/map/components/NearbyActivityBadge';
 
 // let render = 0;
 export const SolarSystemNodeDefault = memo((props: NodeProps<MapSolarSystemType>) => {
@@ -56,6 +57,12 @@ export const SolarSystemNodeDefault = memo((props: NodeProps<MapSolarSystemType>
               </div>
             </KillsCounter>
           )}
+
+          <NearbyActivityBadge
+            solarSystemId={nodeVars.solarSystemId}
+            isWormhole={nodeVars.isWormhole}
+            nodeClasses={classes}
+          />
 
           {nodeVars.labelCustom !== '' && (
             <div className={clsx(classes.Bookmark, MARKER_BOOKMARK_BG_STYLES.custom)}>

@@ -166,7 +166,7 @@ defmodule WandererApp.Application do
           {WandererApp.Map.MapPoolSupervisor, []},
           WandererApp.Character.TrackerManager,
           WandererApp.Map.Manager
-        ] ++ security_audit_children
+        ] ++ security_audit_children ++ WandererApp.NearbyActivity.children()
       end
 
     children =

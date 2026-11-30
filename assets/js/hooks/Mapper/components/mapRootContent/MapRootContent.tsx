@@ -19,6 +19,7 @@ import { OldSettingsDialog } from '@/hooks/Mapper/components/mapRootContent/comp
 import { TopSearch } from '@/hooks/Mapper/components/mapRootContent/components/TopSearch';
 import { JumpPlanner, JumpPlannerInitialSystem } from '@/hooks/Mapper/components/mapRootContent/components/JumpPlanner';
 import { MapKillsNotifications } from './components/MapKillsNotifications/MapKillsNotifications.tsx';
+import { useNearbyActivityDriver } from '@/hooks/Mapper/nearbyActivity';
 
 interface JumpPlannerDialogState {
   visible: boolean;
@@ -41,6 +42,7 @@ export const MapRootContent = ({}: MapRootContentProps) => {
   const { isShowMenu } = interfaceSettings;
   const { showCharacterActivity } = data;
   const { handleHideCharacterActivity } = useCharacterActivityHandlers();
+  useNearbyActivityDriver();
 
   const themeClass = `${interfaceSettings.theme ?? 'default'}-theme`;
 

@@ -14,7 +14,8 @@ defmodule WandererAppWeb.MapEventHandler do
     MapSystemCommentsEventHandler,
     MapStructuresEventHandler,
     MapKillsEventHandler,
-    MapPingsEventHandler
+    MapPingsEventHandler,
+    MapNearbyActivityEventHandler
   }
 
   @map_characters_events [
@@ -167,6 +168,10 @@ defmodule WandererAppWeb.MapEventHandler do
     "cancel_ping"
   ]
 
+  @map_nearby_activity_ui_events [
+    "get_nearby_activity_summary"
+  ]
+
   def handle_event(socket, %{event: event_name} = event)
       when event_name in @map_characters_events,
       do: MapCharactersEventHandler.handle_server_event(event, socket)
@@ -286,6 +291,10 @@ defmodule WandererAppWeb.MapEventHandler do
       )
       when event in @map_kills_ui_events,
       do: MapKillsEventHandler.handle_ui_event(event, body, socket)
+
+  def handle_ui_event(event, body, socket)
+      when event in @map_nearby_activity_ui_events,
+      do: MapNearbyActivityEventHandler.handle_ui_event(event, body, socket)
 
   def handle_ui_event(event, body, socket),
     do: MapCoreEventHandler.handle_ui_event(event, body, socket)
