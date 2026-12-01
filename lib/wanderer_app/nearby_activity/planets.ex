@@ -39,8 +39,15 @@ defmodule WandererApp.NearbyActivity.Planets do
   @doc false
   def put_table(table), do: :persistent_term.put(@key, table)
 
-  # An empty table is stored too: the file ships with the release, so a retry would only repeat the error.
   defp table do
+    case :persistent_term.get(@key, nil) do
+      nil -> :global.trans({@key, self()}, &load_once/0, [node()])
+      table -> table
+    end
+  end
+
+  # An empty table is stored too: the file ships with the release, so a retry would only repeat the error.
+  defp load_once do
     case :persistent_term.get(@key, nil) do
       nil ->
         table = load(path())
