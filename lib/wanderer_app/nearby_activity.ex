@@ -11,11 +11,14 @@ defmodule WandererApp.NearbyActivity do
     Graph,
     KillsFetcher,
     Planets,
+    PricesFetcher,
+    SkyhookLedger,
     SkyhooksFetcher,
     SovereigntyFetcher
   }
 
   @max_summary_systems 100
+  @surplus_share 0.5
   @k_space_classes [7, 8, 9]
 
   @spec enabled?() :: boolean()
@@ -24,7 +27,9 @@ defmodule WandererApp.NearbyActivity do
   @doc "Fetchers to supervise; none while the feature is off."
   @spec children() :: [module()]
   def children do
-    if enabled?(), do: [KillsFetcher, SkyhooksFetcher, SovereigntyFetcher], else: []
+    if enabled?(),
+      do: [KillsFetcher, SkyhooksFetcher, SovereigntyFetcher, PricesFetcher],
+      else: []
   end
 
   @spec summary([integer()], integer(), integer()) :: map()
@@ -43,7 +48,8 @@ defmodule WandererApp.NearbyActivity do
 
   @spec pocket(integer() | nil, integer()) :: map()
   def pocket(solar_system_id, radius) do
-    data = snapshot()
+    data =
+      Map.merge(snapshot(), %{ledger: SkyhooksFetcher.ledger(), prices: PricesFetcher.prices()})
 
     rows =
       if k_space?(solar_system_id) do
@@ -76,15 +82,18 @@ defmodule WandererApp.NearbyActivity do
         skyhooks:
           data
           |> skyhooks(solar_system_id)
-          |> Enum.map(&pocket_skyhook(&1, info.solar_system_name))
+          |> Enum.map(&pocket_skyhook(&1, info.solar_system_name, data))
       }
     else
       _ -> nil
     end
   end
 
-  defp pocket_skyhook(skyhook, system_name) do
+  defp pocket_skyhook(skyhook, system_name, data) do
     planet = Planets.get(skyhook.planet_id)
+
+    {value_estimate, value_lower_bound} =
+      skyhook_value(planet, skyhook.planet_id, data.ledger, data.prices, data.now)
 
     %{
       planet_id: skyhook.planet_id,
@@ -92,9 +101,43 @@ defmodule WandererApp.NearbyActivity do
       reagent_type_id: planet && planet.reagent_type_id,
       start: skyhook.start,
       end: skyhook.end,
-      value_estimate: nil
+      value_estimate: value_estimate,
+      value_lower_bound: value_lower_bound
     }
   end
+
+  @doc """
+  ISK in the surplus bay and whether that is only a lower bound.
+
+  Half of a planet's hourly output goes to the surplus bay, which fills until it is raided or
+  full. Without a raid seen on the planet the time counts from the start of tracking, so the real
+  content can only be higher, unless the bay is already full.
+  """
+  @spec skyhook_value(
+          Planets.planet() | nil,
+          integer(),
+          SkyhookLedger.t(),
+          %{integer() => number()},
+          DateTime.t()
+        ) :: {non_neg_integer() | nil, boolean()}
+  def skyhook_value(
+        %{amount_per_cycle: amount, unsecured_capacity: capacity, reagent_type_id: type_id},
+        planet_id,
+        ledger,
+        prices,
+        now
+      ) do
+    with price when is_number(price) <- Map.get(prices, type_id),
+         {reference, kind} <- SkyhookLedger.reference(ledger, planet_id) do
+      hours = max(DateTime.diff(now, reference, :second), 0) / 3600
+      units = min(@surplus_share * amount * hours, capacity)
+      {round(units * price), kind == :lower_bound and units < capacity}
+    else
+      _ -> {nil, false}
+    end
+  end
+
+  def skyhook_value(_planet, _planet_id, _ledger, _prices, _now), do: {nil, false}
 
   defp snapshot do
     %{

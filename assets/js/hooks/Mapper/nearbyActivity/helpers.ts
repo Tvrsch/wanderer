@@ -72,7 +72,7 @@ export const DEFAULT_NEARBY_ACTIVITY_SETTINGS: NearbyActivitySettings = {
   showNodeBadge: true,
   target: 'location',
   onlyActive: false,
-  showValue: false,
+  showValue: true,
 };
 
 const clampInt = (value: unknown, min: number, max: number, fallback: number) =>
