@@ -61,6 +61,81 @@ defmodule WandererApp.NearbyActivity.PlanetsTest do
     assert log =~ "cannot load skyhook planets"
   end
 
+  describe "concurrent first lookups" do
+    test "a missing file is loaded and logged once" do
+      Application.put_env(
+        :wanderer_app,
+        :nearby_activity_planets_path,
+        "/nonexistent/planets.json"
+      )
+
+      log = capture_log(fn -> assert concurrent_get(1) == List.duplicate(nil, 50) end)
+
+      assert length(String.split(log, "cannot load skyhook planets")) == 2
+    end
+
+    test "an invalid file is loaded and logged once" do
+      path =
+        Path.join(System.tmp_dir!(), "skyhook_planets_invalid_#{System.unique_integer()}.json")
+
+      File.write!(path, "not json")
+      on_exit(fn -> File.rm(path) end)
+      Application.put_env(:wanderer_app, :nearby_activity_planets_path, path)
+
+      log = capture_log(fn -> assert concurrent_get(1) == List.duplicate(nil, 50) end)
+
+      assert length(String.split(log, "cannot load skyhook planets")) == 2
+    end
+
+    test "every caller gets the planet from the bundled file" do
+      [planet | _] = results = concurrent_get(40_013_231)
+
+      assert %{solar_system_id: 30_000_208, celestial_index: 10} = planet
+      assert Enum.uniq(results) == [planet]
+    end
+  end
+
+  test "a cached table is used without reading the file again" do
+    Planets.put_table(%{7 => %{celestial_index: 3}})
+    Application.put_env(:wanderer_app, :nearby_activity_planets_path, "/nonexistent/planets.json")
+
+    assert capture_log(fn -> assert Planets.get(7) == %{celestial_index: 3} end) == ""
+  end
+
+  test "a lookup waits for the load lock and loads once its holder dies" do
+    test_pid = self()
+
+    holder =
+      spawn(fn ->
+        true = :global.set_lock({{Planets, :table}, self()}, [node()])
+        send(test_pid, :locked)
+        Process.sleep(:infinity)
+      end)
+
+    assert_receive :locked
+    lookup = Task.async(fn -> Planets.get(40_013_231) end)
+
+    assert Task.yield(lookup, 200) == nil
+
+    Process.exit(holder, :kill)
+
+    assert %{solar_system_id: 30_000_208} = Task.await(lookup)
+  end
+
+  defp concurrent_get(planet_id) do
+    tasks =
+      for _ <- 1..50 do
+        Task.async(fn ->
+          receive do
+            :go -> Planets.get(planet_id)
+          end
+        end)
+      end
+
+    Enum.each(tasks, &send(&1.pid, :go))
+    Task.await_many(tasks)
+  end
+
   test "a missing file is logged once across repeated pocket requests" do
     Application.put_env(:wanderer_app, :nearby_activity_planets_path, "/nonexistent/planets.json")
 
