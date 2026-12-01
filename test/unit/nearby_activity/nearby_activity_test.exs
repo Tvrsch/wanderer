@@ -2,7 +2,7 @@ defmodule WandererApp.NearbyActivityTest do
   use ExUnit.Case, async: false
 
   alias WandererApp.NearbyActivity
-  alias WandererApp.NearbyActivity.Graph
+  alias WandererApp.NearbyActivity.{Graph, PricesFetcher, SkyhookLedger}
 
   @origin 30_002_805
   @busy 30_002_806
@@ -74,7 +74,12 @@ defmodule WandererApp.NearbyActivityTest do
       Enum.each(static, fn {id, _} -> Cachex.del(:system_static_info_cache, id) end)
 
       Enum.each(
-        [:nearby_activity_kills, :nearby_activity_skyhooks, :nearby_activity_sovereignty],
+        [
+          :nearby_activity_kills,
+          :nearby_activity_skyhooks,
+          :nearby_activity_sovereignty,
+          :nearby_activity_prices
+        ],
         &WandererApp.Cache.delete/1
       )
     end)
@@ -195,13 +200,89 @@ defmodule WandererApp.NearbyActivityTest do
                reagent_type_id: 81_143,
                start: DateTime.add(now, -3600),
                end: DateTime.add(now, 3600),
-               value_estimate: nil
+               value_estimate: nil,
+               value_lower_bound: false
              }
 
       assert by_id[@lowsec].skyhooks == []
 
-      assert [%{planet_id: 3, planet_name: nil, reagent_type_id: nil}] =
-               by_id[@quiet].skyhooks
+      assert [
+               %{
+                 planet_id: 3,
+                 planet_name: nil,
+                 reagent_type_id: nil,
+                 value_estimate: nil,
+                 value_lower_bound: false
+               }
+             ] = by_id[@quiet].skyhooks
+    end
+
+    test "a skyhook window carries the value estimate from the ledger and the price", %{now: now} do
+      NearbyActivity.Planets.put_table(%{
+        1 => %{
+          solar_system_id: @origin,
+          celestial_index: 6,
+          reagent_type_id: 81_143,
+          amount_per_cycle: 1059,
+          unsecured_capacity: 1_546_140
+        }
+      })
+
+      WandererApp.Cache.insert(:nearby_activity_prices, %{81_143 => 1747.11})
+      state = WandererApp.Cache.get(:nearby_activity_skyhooks)
+
+      put_ledger = fn emptied ->
+        WandererApp.Cache.insert(
+          :nearby_activity_skyhooks,
+          Map.put(state, :ledger, %{
+            tracking_since: DateTime.add(now, -616 * 3600),
+            emptied: emptied,
+            windows: %{}
+          })
+        )
+      end
+
+      put_ledger.(%{1 => DateTime.add(now, -506 * 3600)})
+      assert [origin] = NearbyActivity.pocket(@origin, 0).rows
+      assert [%{value_estimate: exact, value_lower_bound: false}] = origin.skyhooks
+      assert_in_delta exact, 468_097_941, 5_000
+
+      put_ledger.(%{})
+      assert [origin] = NearbyActivity.pocket(@origin, 0).rows
+      assert [%{value_estimate: at_least, value_lower_bound: true}] = origin.skyhooks
+      assert_in_delta at_least, 569_858_363, 5_000
+    end
+
+    test "without a price or before the first skyhook poll there is no value", %{now: now} do
+      NearbyActivity.Planets.put_table(%{
+        1 => %{
+          solar_system_id: @origin,
+          celestial_index: 6,
+          reagent_type_id: 81_143,
+          amount_per_cycle: 1059,
+          unsecured_capacity: 1_546_140
+        }
+      })
+
+      no_value = fn ->
+        assert [%{skyhooks: [skyhook]}] = NearbyActivity.pocket(@origin, 0).rows
+
+        assert %{
+                 planet_name: "S30002805 VI",
+                 reagent_type_id: 81_143,
+                 value_estimate: nil,
+                 value_lower_bound: false
+               } = skyhook
+      end
+
+      WandererApp.Cache.insert(:nearby_activity_prices, %{81_143 => 1747.11})
+      no_value.()
+
+      state = WandererApp.Cache.get(:nearby_activity_skyhooks)
+      ledger = %{tracking_since: DateTime.add(now, -3600), emptied: %{}, windows: %{}}
+      WandererApp.Cache.insert(:nearby_activity_skyhooks, Map.put(state, :ledger, ledger))
+      WandererApp.Cache.insert(:nearby_activity_prices, %{81_144 => 3453.78})
+      no_value.()
     end
 
     test "radius is clamped to 0..10" do
@@ -255,8 +336,88 @@ defmodule WandererApp.NearbyActivityTest do
     end
   end
 
+  describe "skyhook_value/5" do
+    @now ~U[2026-12-01 15:00:00Z]
+    @prices %{81_143 => 1747.11, 81_144 => 3453.78}
+    @gas %{reagent_type_id: 81_143, amount_per_cycle: 1059, unsecured_capacity: 1_546_140}
+    @ice %{reagent_type_id: 81_144, amount_per_cycle: 41, unsecured_capacity: 59_860}
+
+    defp ledger(tracking_hours_ago, emptied_hours_ago \\ nil) do
+      %{
+        SkyhookLedger.new()
+        | tracking_since: DateTime.add(@now, -tracking_hours_ago * 3600),
+          emptied:
+            if(emptied_hours_ago,
+              do: %{7 => DateTime.add(@now, -emptied_hours_ago * 3600)},
+              else: %{}
+            )
+      }
+    end
+
+    test "counts half the output since the last raid seen, as an exact value" do
+      assert NearbyActivity.skyhook_value(@gas, 7, ledger(900, 506), @prices, @now) ==
+               {468_097_941, false}
+    end
+
+    test "counts from the start of tracking as a lower bound when no raid was seen" do
+      planet = %{@gas | amount_per_cycle: 804, unsecured_capacity: 1_173_840}
+
+      assert NearbyActivity.skyhook_value(planet, 7, ledger(616), @prices, @now) ==
+               {432_640_344, true}
+    end
+
+    test "a full bay is the capacity and no longer a lower bound" do
+      assert NearbyActivity.skyhook_value(@ice, 7, ledger(3000), @prices, @now) ==
+               {206_743_271, false}
+
+      assert NearbyActivity.skyhook_value(@ice, 7, ledger(4000, 3000), @prices, @now) ==
+               {206_743_271, false}
+
+      assert NearbyActivity.skyhook_value(@ice, 7, ledger(4000, 2000), @prices, @now) ==
+               {141_604_980, false}
+    end
+
+    test "there is no value without a known planet, a price or a ledger" do
+      assert NearbyActivity.skyhook_value(nil, 7, ledger(10), @prices, @now) == {nil, false}
+
+      assert NearbyActivity.skyhook_value(
+               %{celestial_index: 6, reagent_type_id: 81_143},
+               7,
+               ledger(10),
+               @prices,
+               @now
+             ) == {nil, false}
+
+      assert NearbyActivity.skyhook_value(@gas, 7, ledger(10), %{81_144 => 3453.78}, @now) ==
+               {nil, false}
+
+      assert NearbyActivity.skyhook_value(@gas, 7, SkyhookLedger.new(), @prices, @now) ==
+               {nil, false}
+    end
+
+    test "a reference later than now gives zero" do
+      assert NearbyActivity.skyhook_value(@gas, 7, ledger(-1), @prices, @now) == {0, true}
+      assert NearbyActivity.skyhook_value(@gas, 7, ledger(10, -1), @prices, @now) == {0, false}
+    end
+  end
+
+  test "summary replies carry no value fields" do
+    WandererApp.Cache.insert(:nearby_activity_prices, %{81_143 => 1747.11})
+    %{systems: %{"30002805" => system}} = NearbyActivity.summary([@origin], 2, 100)
+
+    assert [skyhook] = system.skyhooks
+    assert Map.keys(skyhook) |> Enum.sort() == [:end, :planet_id, :start]
+  end
+
   test "children are empty while the feature is off" do
     refute NearbyActivity.enabled?()
     assert NearbyActivity.children() == []
+  end
+
+  test "children include the prices fetcher while the feature is on" do
+    Application.put_env(:wanderer_app, :nearby_activity_enabled, true)
+    on_exit(fn -> Application.put_env(:wanderer_app, :nearby_activity_enabled, false) end)
+
+    assert PricesFetcher in NearbyActivity.children()
   end
 end

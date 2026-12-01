@@ -4,15 +4,19 @@ defmodule WandererApp.NearbyActivity.SkyhooksFetcher do
 
   Each success replaces the whole set: ESI drops an entry once its window has passed. The stored
   copy can be up to five minutes old, so readers drop windows that have already ended.
+
+  Every complete reading also goes into a `SkyhookLedger`, which is saved to the data directory
+  when one is configured: raids are only known from what earlier readings listed.
   """
 
   use GenServer
 
   require Logger
 
-  alias WandererApp.NearbyActivity.EsiClient
+  alias WandererApp.NearbyActivity.{EsiClient, SkyhookLedger}
 
   @cache_key :nearby_activity_skyhooks
+  @ledger_file "nearby_activity_skyhooks.bin"
   @refresh :timer.minutes(5)
   @retry :timer.seconds(60)
   @stale_seconds 10 * 60
@@ -39,6 +43,9 @@ defmodule WandererApp.NearbyActivity.SkyhooksFetcher do
   @doc "Skyhooks by system id. One cache read for callers that look up many systems."
   @spec by_system() :: %{integer() => [skyhook()]}
   def by_system, do: Map.get(state(), :by_system, %{})
+
+  @spec ledger() :: SkyhookLedger.t()
+  def ledger, do: Map.get(state(), :ledger) || SkyhookLedger.new()
 
   @doc false
   def for_system(by_system, solar_system_id, now) do
@@ -84,10 +91,14 @@ defmodule WandererApp.NearbyActivity.SkyhooksFetcher do
 
   @impl true
   def init(opts) do
+    data_dir = Keyword.get_lazy(opts, :data_dir, &WandererApp.Env.nearby_activity_data_dir/0)
+
     state = %{
       by_system: %{},
       fetched_at: nil,
       last_error: nil,
+      ledger: load_ledger(data_dir),
+      data_dir: data_dir,
       fetch: Keyword.get(opts, :fetch, &EsiClient.raidable_skyhooks/0)
     }
 
@@ -97,18 +108,12 @@ defmodule WandererApp.NearbyActivity.SkyhooksFetcher do
 
   @impl true
   def handle_info(:fetch, state) do
-    result =
-      try do
-        with {:ok, %{body: body}} <- state.fetch.() do
-          parse_body(body)
-        end
-      rescue
-        error -> {:error, error}
-      end
+    now = DateTime.utc_now()
 
-    case result do
-      {:ok, by_system} ->
-        state = %{state | by_system: by_system, fetched_at: DateTime.utc_now(), last_error: nil}
+    case read(state.fetch) do
+      {:ok, by_system, complete?, last_modified} ->
+        state = %{state | by_system: by_system, fetched_at: now, last_error: nil}
+        state = if complete?, do: record(state, last_modified || now), else: state
         publish(state)
         Process.send_after(self(), :fetch, @refresh)
         {:noreply, state}
@@ -124,10 +129,85 @@ defmodule WandererApp.NearbyActivity.SkyhooksFetcher do
 
   def handle_info(_message, state), do: {:noreply, state}
 
+  defp read(fetch) do
+    with {:ok, %{body: body} = response} <- fetch.(),
+         {:ok, by_system} <- parse_body(body) do
+      {:ok, by_system, complete?(body, by_system), Map.get(response, :last_modified)}
+    end
+  rescue
+    error -> {:error, error}
+  end
+
+  # An empty or partly unreadable list would make every window it lacks look raided.
+  defp complete?(%{"skyhooks" => entries}, by_system) do
+    parsed = by_system |> Map.values() |> Enum.map(&length/1) |> Enum.sum()
+    parsed > 0 and parsed == length(entries)
+  end
+
+  defp record(state, time) do
+    listed =
+      for {_system, windows} <- state.by_system,
+          window <- windows,
+          into: %{},
+          do: {window.planet_id, window}
+
+    ledger = SkyhookLedger.record(state.ledger, listed, time)
+    save_ledger(state.data_dir, ledger)
+    %{state | ledger: ledger}
+  end
+
   defp publish(state),
     do:
       WandererApp.Cache.insert(
         @cache_key,
-        Map.take(state, [:by_system, :fetched_at, :last_error])
+        Map.take(state, [:by_system, :fetched_at, :last_error, :ledger])
       )
+
+  @doc false
+  def load_ledger(nil), do: SkyhookLedger.new()
+
+  def load_ledger(dir) do
+    path = Path.join(dir, @ledger_file)
+
+    # `:safe` refuses atoms the VM has not met yet, and the ledger's keys are first met when its
+    # module is loaded, which a lazily loading VM has not done at this point.
+    Code.ensure_loaded(SkyhookLedger)
+
+    with {:ok, binary} <- File.read(path),
+         ledger = :erlang.binary_to_term(binary, [:safe]),
+         true <- SkyhookLedger.valid?(ledger) do
+      ledger
+    else
+      {:error, :enoent} ->
+        SkyhookLedger.new()
+
+      other ->
+        Logger.warning("[NearbyActivity] ignoring skyhook ledger #{path}: #{inspect(other)}")
+        SkyhookLedger.new()
+    end
+  rescue
+    error ->
+      Logger.warning("[NearbyActivity] ignoring unreadable skyhook ledger: #{inspect(error)}")
+      SkyhookLedger.new()
+  end
+
+  defp save_ledger(nil, _ledger), do: :ok
+
+  defp save_ledger(dir, ledger) do
+    path = Path.join(dir, @ledger_file)
+    temp = path <> ".tmp"
+
+    with :ok <- File.mkdir_p(dir),
+         :ok <- File.write(temp, :erlang.term_to_binary(ledger)),
+         :ok <- File.rename(temp, path) do
+      :ok
+    else
+      {:error, reason} ->
+        Logger.warning(
+          "[NearbyActivity] could not write skyhook ledger #{path}: #{inspect(reason)}"
+        )
+
+        :ok
+    end
+  end
 end

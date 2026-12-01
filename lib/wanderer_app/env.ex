@@ -38,7 +38,6 @@ defmodule WandererApp.Env do
   def wanderer_kills_service_enabled?(), do: get_key(:wanderer_kills_service_enabled, false)
   def nearby_activity_enabled?(), do: get_key(:nearby_activity_enabled, false)
   def nearby_activity_data_dir(), do: get_key(:nearby_activity_data_dir)
-  def nearby_activity_surplus_hours(), do: get_key(:nearby_activity_surplus_hours, 72)
   def wallet_tracking_enabled?(), do: get_key(:wallet_tracking_enabled, false)
   def admins(), do: get_key(:admins, [])
   def admin_username(), do: get_key(:admin_username)

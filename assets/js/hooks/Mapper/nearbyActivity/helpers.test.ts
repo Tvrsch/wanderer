@@ -92,4 +92,14 @@ describe('normalizeSettings', () => {
       npcThreshold: 1,
     });
   });
+
+  it('shows the skyhook value unless the browser stored it off', () => {
+    expect(normalizeSettings(null).showValue).toBe(true);
+    expect(normalizeSettings({ radius: 7 }).showValue).toBe(true);
+    expect(normalizeSettings({ radius: 7, showValue: false })).toEqual({
+      ...DEFAULT_NEARBY_ACTIVITY_SETTINGS,
+      radius: 7,
+      showValue: false,
+    });
+  });
 });

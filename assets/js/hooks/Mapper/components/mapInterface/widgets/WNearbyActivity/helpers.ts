@@ -1,6 +1,10 @@
 import { isKSpace, pickSkyhookWindow } from '@/hooks/Mapper/nearbyActivity/helpers.ts';
 import { CharacterTypeRaw } from '@/hooks/Mapper/types/character.ts';
-import { NearbyActivityPocketRow, NearbyActivityTarget } from '@/hooks/Mapper/types/nearbyActivity.ts';
+import {
+  NearbyActivityPocketRow,
+  NearbyActivityPocketSkyhook,
+  NearbyActivityTarget,
+} from '@/hooks/Mapper/types/nearbyActivity.ts';
 
 export type ResolvedTarget =
   | { kind: 'system'; solarSystemId: number }
@@ -45,7 +49,7 @@ export const resolveTarget = ({
   return { kind: 'system', solarSystemId };
 };
 
-export type SortColumn = 'system' | 'jumps' | 'owner' | 'npc' | 'skyhook' | 'pvp';
+export type SortColumn = 'system' | 'jumps' | 'owner' | 'npc' | 'skyhook' | 'value' | 'pvp';
 export type SortState = { column: SortColumn; descending: boolean } | null;
 
 const lastHour = (row: NearbyActivityPocketRow) => row.npc_kills?.last_hour ?? 0;
@@ -59,12 +63,39 @@ const skyhookRank = (row: NearbyActivityPocketRow, now: number) => {
   return state.open ? state.msLeft : 1e12 + state.msLeft;
 };
 
+export const formatSkyhookValue = (isk: number) => {
+  if (isk < 1_000) return '0';
+  if (isk < 999_500) return `${Math.round(isk / 1_000)}K`;
+  if (isk < 999_500_000) return `${Math.round(isk / 1_000_000)}M`;
+  return `${(isk / 1_000_000_000).toFixed(1)}B`;
+};
+
+export const VALUE_TOOLTIP = {
+  lowerBound: 'At least this much: no raid on this skyhook has been seen since tracking began',
+  exact: 'Estimated from the last raid seen on this skyhook',
+} as const;
+
+export type SkyhookValueCell = { isk: number; text: string; tooltip: string };
+
+export const skyhookValueCell = (window: NearbyActivityPocketSkyhook | undefined): SkyhookValueCell | null => {
+  if (window?.value_estimate == null) return null;
+
+  const formatted = formatSkyhookValue(window.value_estimate);
+
+  return window.value_lower_bound
+    ? { isk: window.value_estimate, text: `≥${formatted}`, tooltip: VALUE_TOOLTIP.lowerBound }
+    : { isk: window.value_estimate, text: formatted, tooltip: VALUE_TOOLTIP.exact };
+};
+
+const NO_VALUE = -1;
+
 const columnValue: Record<SortColumn, (row: NearbyActivityPocketRow, now: number) => number | string> = {
   system: row => row.solar_system_name,
   jumps: row => row.jumps,
   owner: row => row.sovereignty?.ticker ?? '',
   npc: row => lastHour(row),
   skyhook: (row, now) => skyhookRank(row, now),
+  value: (row, now) => skyhookValueCell(pickSkyhookWindow(row.skyhooks, now)?.window)?.isk ?? NO_VALUE,
   pvp: row => row.ship_kills + row.pod_kills,
 };
 
@@ -106,6 +137,10 @@ export const sortRows = (
 
 export const nextSort = (current: SortState, column: SortColumn): SortState =>
   current?.column === column ? { column, descending: !current.descending } : { column, descending: false };
+
+/** A sort by the Value column does not outlive the column. */
+export const activeSort = (sort: SortState, showValue: boolean): SortState =>
+  !showValue && sort?.column === 'value' ? null : sort;
 
 export const filterRows = (rows: NearbyActivityPocketRow[], onlyActive: boolean, now: number) =>
   onlyActive ? rows.filter(row => lastHour(row) > 0 || hasFutureSkyhook(row, now)) : rows;

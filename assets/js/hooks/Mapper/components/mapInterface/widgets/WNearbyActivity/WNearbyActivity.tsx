@@ -24,11 +24,13 @@ import { OutCommand } from '@/hooks/Mapper/types';
 import { NearbyActivityMeta, NearbyActivityPocketRow } from '@/hooks/Mapper/types/nearbyActivity.ts';
 import { ctxManager } from '@/hooks/Mapper/utils/contextManager.ts';
 import {
+  activeSort,
   filterRows,
   historyLabel,
   nextSort,
   planetNumeral,
   resolveTarget,
+  skyhookValueCell,
   SortColumn,
   SortState,
   sortRows,
@@ -48,6 +50,7 @@ const COLUMNS: { column: SortColumn; label: string; className?: string }[] = [
   { column: 'npc', label: 'NPC 1h', className: 'text-right' },
   { column: 'npc', label: '24h' },
   { column: 'skyhook', label: 'Skyhook' },
+  { column: 'value', label: 'Value', className: 'text-right' },
   { column: 'pvp', label: 'PvP', className: 'text-right' },
 ];
 
@@ -76,16 +79,19 @@ const PocketRow = ({
   row,
   now,
   npcThreshold,
+  showValue,
   onContextMenu,
 }: {
   row: NearbyActivityPocketRow;
   now: number;
   npcThreshold: number;
+  showValue: boolean;
   onContextMenu: (event: MouseEvent, row: NearbyActivityPocketRow) => void;
 }) => {
   const npc = row.npc_kills;
   const trend = npc ? getTrend(npc.last_hour, npc.prev_hour) : null;
   const skyhook = pickSkyhookWindow(row.skyhooks, now);
+  const value = skyhookValueCell(skyhook?.window);
   const pvp = row.ship_kills + row.pod_kills;
 
   return (
@@ -107,6 +113,11 @@ const PocketRow = ({
           ? `${planetNumeral(skyhook.window.planet_name)} ${skyhook.open ? 'open ' : ''}${formatSkyhookCountdown(skyhook)}`
           : '—'}
       </td>
+      {showValue && (
+        <td className="px-1 text-right whitespace-nowrap" title={value?.tooltip}>
+          {value ? value.text : '—'}
+        </td>
+      )}
       <td className="px-1 text-right text-stone-400">{pvp}</td>
     </tr>
   );
@@ -122,7 +133,9 @@ const PocketTable = ({
   const now = useNearbyActivityNow();
   const npcThreshold = useNearbyActivitySetting('npcThreshold');
   const onlyActive = useNearbyActivitySetting('onlyActive');
-  const [sort, setSort] = useState<SortState>(null);
+  const showValue = useNearbyActivitySetting('showValue');
+  const [chosenSort, setSort] = useState<SortState>(null);
+  const sort = activeSort(chosenSort, showValue);
 
   const shown = useMemo(
     () => sortRows(filterRows(rows, onlyActive, now), sort, npcThreshold, now),
@@ -135,7 +148,7 @@ const PocketTable = ({
     <table className="w-full text-xs">
       <thead className="sticky top-0 bg-neutral-900">
         <tr className="text-stone-400">
-          {COLUMNS.map(({ column, label, className }) => (
+          {COLUMNS.filter(({ column }) => showValue || column !== 'value').map(({ column, label, className }) => (
             <th
               key={label}
               className={clsx(
@@ -157,6 +170,7 @@ const PocketTable = ({
             row={row}
             now={now}
             npcThreshold={npcThreshold}
+            showValue={showValue}
             onContextMenu={onContextMenu}
           />
         ))}

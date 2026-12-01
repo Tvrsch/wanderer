@@ -9,13 +9,14 @@ type NearbyActivitySettingsDialogProps = {
   setVisible: (visible: boolean) => void;
 };
 
-type Draft = Pick<NearbyActivitySettings, 'radius' | 'npcThreshold' | 'showNodeBadge' | 'onlyActive'>;
+type Draft = Pick<NearbyActivitySettings, 'radius' | 'npcThreshold' | 'showNodeBadge' | 'onlyActive' | 'showValue'>;
 
-const draftOf = ({ radius, npcThreshold, showNodeBadge, onlyActive }: NearbyActivitySettings): Draft => ({
+const draftOf = ({ radius, npcThreshold, showNodeBadge, onlyActive, showValue }: NearbyActivitySettings): Draft => ({
   radius,
   npcThreshold,
   showNodeBadge,
   onlyActive,
+  showValue,
 });
 
 export const NearbyActivitySettingsDialog = ({ visible, setVisible }: NearbyActivitySettingsDialogProps) => {
@@ -80,6 +81,15 @@ export const NearbyActivitySettingsDialog = ({ visible, setVisible }: NearbyActi
             onChange={e => setDraft(d => ({ ...d, onlyActive: e.target.checked }))}
           />
           <span>Only systems with NPC kills or a skyhook window</span>
+        </label>
+
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={draft.showValue}
+            onChange={e => setDraft(d => ({ ...d, showValue: e.target.checked }))}
+          />
+          <span>Show the skyhook value estimate</span>
         </label>
 
         <div className="flex justify-end gap-2 pt-1">
