@@ -9,6 +9,7 @@ import {
   WRoutesUser,
   WRoutesBy,
   WSystemKills,
+  WNearbyActivity,
 } from '@/hooks/Mapper/components/mapInterface/widgets';
 
 export const CURRENT_WINDOWS_VERSION = 9;
@@ -24,6 +25,7 @@ export enum WidgetsIds {
   kills = 'kills',
   comments = 'comments',
   userRoutes = 'userRoutes',
+  nearbyActivity = 'nearbyActivity',
 }
 
 export const STORED_VISIBLE_WIDGETS_DEFAULT = [
@@ -97,6 +99,13 @@ export const DEFAULT_WIDGETS: WindowProps[] = [
     zIndex: 0,
     content: () => <CommentsWidget />,
   },
+  {
+    id: WidgetsIds.nearbyActivity,
+    position: { x: 270, y: 520 },
+    size: { width: 520, height: 260 },
+    zIndex: 0,
+    content: () => <WNearbyActivity />,
+  },
 ];
 
 type WidgetsCheckboxesType = {
@@ -140,5 +149,9 @@ export const WIDGETS_CHECKBOXES_PROPS: WidgetsCheckboxesType = [
   {
     id: WidgetsIds.comments,
     label: 'Comments',
+  },
+  {
+    id: WidgetsIds.nearbyActivity,
+    label: 'Nearby Activity',
   },
 ];

@@ -4,7 +4,7 @@ import { getSystemStaticInfo } from '@/hooks/Mapper/mapRootProvider/hooks/useLoa
 import { OutCommand } from '@/hooks/Mapper/types';
 import { NearbyActivitySummaryReply, NearbyActivitySummaryRequest } from '@/hooks/Mapper/types/nearbyActivity.ts';
 import { isKSpace } from './helpers.ts';
-import { nearbyActivityStore, useNearbyActivitySettings } from './store.ts';
+import { nearbyActivityStore, useNearbyActivitySetting } from './store.ts';
 
 const DEBOUNCE_MS = 1_000;
 const POLL_MS = 60_000;
@@ -20,7 +20,8 @@ export const useNearbyActivityDriver = () => {
     data: { systems },
     outCommand,
   } = useMapRootState();
-  const { radius, npcThreshold } = useNearbyActivitySettings();
+  const radius = useNearbyActivitySetting('radius');
+  const npcThreshold = useNearbyActivitySetting('npcThreshold');
 
   const outCommandRef = useRef(outCommand);
   outCommandRef.current = outCommand;

@@ -7,7 +7,13 @@ defmodule WandererApp.NearbyActivity do
   Eden, so one set of fetchers serves every map of the instance.
   """
 
-  alias WandererApp.NearbyActivity.{Graph, KillsFetcher, SkyhooksFetcher, SovereigntyFetcher}
+  alias WandererApp.NearbyActivity.{
+    Graph,
+    KillsFetcher,
+    Planets,
+    SkyhooksFetcher,
+    SovereigntyFetcher
+  }
 
   @max_summary_systems 100
   @k_space_classes [7, 8, 9]
@@ -33,6 +39,61 @@ defmodule WandererApp.NearbyActivity do
       |> Map.new(&{Integer.to_string(&1), system_summary(&1, radius, npc_threshold, data)})
 
     %{enabled: true, meta: meta(data), systems: systems}
+  end
+
+  @spec pocket(integer() | nil, integer()) :: map()
+  def pocket(solar_system_id, radius) do
+    data = snapshot()
+
+    rows =
+      if k_space?(solar_system_id) do
+        solar_system_id
+        |> Graph.within(radius)
+        |> Enum.flat_map(fn {id, jumps} -> List.wrap(pocket_row(id, jumps, data)) end)
+        |> Enum.sort_by(&{&1.jumps, &1.solar_system_name})
+      else
+        []
+      end
+
+    %{enabled: true, meta: meta(data), origin: solar_system_id, rows: rows}
+  end
+
+  defp pocket_row(solar_system_id, jumps, data) do
+    with {:ok, %{system_class: system_class} = info} when system_class in @k_space_classes <-
+           WandererApp.CachedInfo.get_system_static_info(solar_system_id) do
+      pvp = KillsFetcher.pvp(data.hours, solar_system_id) || %{ship: 0, pod: 0}
+
+      %{
+        solar_system_id: solar_system_id,
+        solar_system_name: info.solar_system_name,
+        region_name: info.region_name,
+        security: info.security,
+        jumps: jumps,
+        sovereignty: Map.get(data.holders, solar_system_id),
+        npc_kills: KillsFetcher.npc(data.hours, solar_system_id),
+        ship_kills: pvp.ship,
+        pod_kills: pvp.pod,
+        skyhooks:
+          data
+          |> skyhooks(solar_system_id)
+          |> Enum.map(&pocket_skyhook(&1, info.solar_system_name))
+      }
+    else
+      _ -> nil
+    end
+  end
+
+  defp pocket_skyhook(skyhook, system_name) do
+    planet = Planets.get(skyhook.planet_id)
+
+    %{
+      planet_id: skyhook.planet_id,
+      planet_name: Planets.name(skyhook.planet_id, system_name),
+      reagent_type_id: planet && planet.reagent_type_id,
+      start: skyhook.start,
+      end: skyhook.end,
+      value_estimate: nil
+    }
   end
 
   defp snapshot do

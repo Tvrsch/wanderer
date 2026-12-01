@@ -169,7 +169,8 @@ defmodule WandererAppWeb.MapEventHandler do
   ]
 
   @map_nearby_activity_ui_events [
-    "get_nearby_activity_summary"
+    "get_nearby_activity_summary",
+    "get_nearby_activity_pocket"
   ]
 
   def handle_event(socket, %{event: event_name} = event)
